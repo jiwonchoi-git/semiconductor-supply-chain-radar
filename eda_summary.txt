@@ -1,0 +1,13 @@
+files in store: 2113 over 34 days; sampled: 529
+articles (rows) in sample: 548,007; rows per file: median 1,003, min 345, max 2,065
+malformed rows (<11 columns): 0
+missing themes: 11.1%; missing locations: 22.1%
+duplicate URLs across sampled files: 0 (0.0%)
+quake-themed articles: 2,467 (0.45%); of these Taiwan-located: 404
+outlier files (< half the median): 31; (> 2x median): 1
+files with < half the median rows (possible partial publishes): 20261114051500:461, 20261114061500:484, 20261115014500:450, 20261115030000:448, 20261115104500:429, 20261115231500:476, 20261116031500:446, 20261121223000:497, 20261121233000:460, 20261122003000:494
+top 10 themes: CRISISLEX_CRISISLEXREC=171,674, UNGP_FORESTS_RIVERS_OCEANS=156,376, CRISISLEX_C07_SAFETY=144,895, LEADER=144,301, USPEC_POLITICS_GENERAL1=141,100, MANMADE_DISASTER_IMPLIED=134,671, EPU_ECONOMY_HISTORIC=132,383, WB_696_PUBLIC_SECTOR_MANAGEMENT=131,325, GENERAL_GOVERNMENT=128,785, EDUCATION=127,863
+top 10 source domains: timesofindia.indiatimes.com=3,897, cedarnews.net=3,429, aol.com=3,043, aol.co.uk=2,467, bignewsnetwork.com=2,343, economictimes.indiatimes.com=2,329, thehindu.com=2,198, fool.com=2,058, hindustantimes.com=2,030, dailymail.com=1,889
+location types (all articles): country=2,638,687, world city=930,539, US city=613,229, US state=610,507, world state=59,382, 0=1,004
+location types (quake articles): country=22,890, world city=8,833, US city=6,441, US state=4,525, world state=616
+days with < 96 files: 20240402:4, 20240403:25, 20250120:29, 20251227:29, 20261112:61, 20261113:83, 20261114:30, 20261115:46, 20261116:63, 20261117:71, 20261118:78, 20261119:69, 20261120:75, 20261121:95, 20261122:58, 20261123:94, 20261124:78, 20261125:80, 20261126:70, 20261127:82, 20261128:26, 20261129:52, 20261130:93, 20261201:82, 20261202:89, 20261203:81, 20261204:57, 20261205:73, 20261206:36, 20261207:76, 20261208:76, 20261209:92, 20261210:25, 20261211:35
