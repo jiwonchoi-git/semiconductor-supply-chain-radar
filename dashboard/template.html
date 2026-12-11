@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semiconductor Supply-Chain Radar: replay dashboard</title>
+<style>/*LEAFLET_CSS*/</style>
+<style>
+:root{--navy:#0F2A43;--ink:#1A2332;--orange:#E8590C;--amber:#F2B134;--gray:#9AA5B5;--blue:#1F6FB2;--green:#2E9E6B;--red:#C0392B;--bg:#EEF2F6;--line:#D5DCE5}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%}
+body{font-family:Calibri,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-family:Cambria,Georgia,serif;font-size:20px;margin:0}
+header p{margin:0;font-size:13px;color:#C9D5E2;flex:1;min-width:200px}
+.tabs{display:flex;gap:6px}
+.tabs button{background:transparent;border:1px solid #5B7590;color:#fff;border-radius:16px;padding:5px 14px;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--orange);border-color:var(--orange)}
+#replay{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr)}
+#map{height:100%;min-height:360px}
+#panel{overflow:auto;padding:14px 16px;border-left:1px solid var(--line)}
+h2{font-family:Cambria,Georgia,serif;font-size:17px;margin:14px 0 6px;color:var(--navy)}
+h2:first-child{margin-top:0}
+.evlist{display:flex;flex-wrap:wrap;gap:6px}
+.evbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer;text-align:left;line-height:1.25}
+.evbtn.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset;background:var(--bg)}
+.evbtn small{display:block;color:#5B6B7F}
+.chip{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;font-weight:700;color:#fff}
+.HIGH{background:var(--orange)}.LOW{background:var(--amber);color:#3a2a00}.NONE{background:var(--gray)}
+.lab{font-size:12px;border-radius:10px;padding:1px 8px;background:var(--bg);color:#33475E}
+.lab.imp{background:#FBE3D6;color:#8A3200}.lab.lim{background:#FCEFCB;color:#6B4B00}.lab.none{background:#E8ECF1}
+.card{background:var(--bg);border-radius:8px;padding:10px 12px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+th{color:#5B6B7F;font-weight:600;font-size:12px}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.ctl input[type=range]{flex:1;min-width:120px}
+.hint{font-size:12px;color:#5B6B7F}
+.big{font-size:15px}
+a{color:var(--blue)}
+svg text{font-family:Calibri,"Segoe UI",Arial,sans-serif}
+#summary{padding:18px;overflow:auto;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0 16px}
+.stat{background:var(--bg);border-radius:8px;padding:12px}
+.stat b{display:block;font-size:26px;color:var(--orange);font-family:Cambria,Georgia,serif}
+.stat span{font-size:13px}
+.bar{height:22px;background:var(--orange);border-radius:3px;color:#fff;font-size:13px;padding:2px 8px;white-space:nowrap}
+.barrow{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+.barrow .k{width:130px}
+.barwrap{flex:1}
+#live{padding:14px 18px;overflow:auto;flex:1}
+.livegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;margin-top:8px}
+.panelbox{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panelbox h2{margin-top:0}
+.kpi{font-family:Cambria,Georgia,serif;font-size:28px;color:var(--navy);line-height:1.1}
+.dayrow{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0}
+.dayrow .d{width:46px;color:#5B6B7F}
+.dayrow .b{flex:1;background:var(--bg);border-radius:3px;height:14px}
+.dayrow .b i{display:block;height:14px;border-radius:3px;background:var(--blue)}
+.dayrow .n{width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.evrow{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.evrow:first-of-type{border-top:0}
+.evrow button{border:1px solid var(--navy);background:#fff;border-radius:6px;font-size:12px;padding:2px 8px;cursor:pointer;margin-left:6px}
+.clabel{background:rgba(255,255,255,.92);border:1px solid #0F2A43;color:#1A2332;font-size:11px;line-height:1.25;padding:1px 5px;box-shadow:none}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+footer{font-size:11px;color:#6B7A8D;padding:4px 18px;border-top:1px solid var(--line)}
+@media (max-width:820px){body{height:auto}#replay{display:block;flex:none}#map{height:55vh}#panel{overflow:visible;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Semiconductor Supply-Chain Radar</h1>
+  <p>Early warning for Taiwan fabs: data collection, earthquake news detection and supply-chain alerts, plus a replay of past earthquakes with a What-if mode.</p>
+  <div class="tabs"><button id="tabLive" hidden>Live</button><button id="tabReplay" class="on">Replay</button><button id="tabSummary">Results summary</button></div>
+</header>
+
+<div id="live" hidden>
+  <div class="hint" id="liveNote"></div>
+  <div class="livegrid">
+    <section class="panelbox"><h2>1. Data collection</h2><div id="ingest"></div></section>
+    <section class="panelbox"><h2>2. Earthquake news detection</h2><div id="detect"></div></section>
+    <section class="panelbox"><h2>3. Supply-chain alerts (USGS)</h2><div id="alerts"></div></section>
+  </div>
+</div>
+
+<div id="replay">
+  <div id="map"></div>
+  <div id="panel">
+    <h2>Earthquake</h2>
+    <div class="evlist" id="evlist"></div>
+    <div id="evinfo" class="card"></div>
+
+    <div class="card">
+      <label class="ctl"><input type="checkbox" id="whatif"> <b>What-if mode</b></label>
+      <div class="ctl"><span>Magnitude</span><input type="range" id="mag" min="4.5" max="8.0" step="0.1" disabled><b id="magv"></b></div>
+      <div class="hint" id="whint">Turn on, then click the map to move the epicenter.</div>
+    </div>
+
+    <h2>Alert by fab cluster <span id="top"></span></h2>
+    <div class="hint" id="rule"></div>
+    <table id="tbl"><thead><tr><th>Cluster</th><th style="text-align:right">Distance</th><th>Tier</th></tr></thead><tbody></tbody></table>
+
+    <h2>When would the news show it?</h2>
+    <div id="gdelt"></div>
+  </div>
+</div>
+
+<div id="summary" hidden>
+  <h2>GDELT lags the earthquake</h2>
+  <div class="grid">
+    <div class="stat"><b>47 / 58 / 70 min</b><span>first Taiwan quake article after E1, E6, E8</span></div>
+    <div class="stat"><b>27-65 min</b><span>earlier if a USGS alert fires 5-20 min after the origin</span></div>
+    <div class="stat"><b>0 / 1,781</b><span>quiet files that fire at 5 or more articles</span></div>
+    <div class="stat"><b>53</b><span>unrelated files that fire at 1 or more (about 2 per day)</span></div>
+  </div>
+  <h2>False alarms on quiet days (26 days, 1,781 files)</h2>
+  <div class="barrow"><div class="k">&ge; 1 article</div><div class="barwrap"><div class="bar" style="width:100%">54 files (1 matched a real M5.3)</div></div></div>
+  <div class="barrow"><div class="k">&ge; 5 articles</div><div class="barwrap"><div class="bar" style="width:3%;background:var(--green)">0</div></div></div>
+  <div class="barrow"><div class="k">&ge; 10 articles</div><div class="barwrap"><div class="bar" style="width:3%;background:var(--green)">0</div></div></div>
+  <h2>Tier rule on the labeled events</h2>
+  <table style="max-width:640px"><thead><tr><th>Alert rule</th><th>Catches reported impact</th><th>False alerts (no-impact events)</th></tr></thead>
+  <tbody><tr><td>HIGH only</td><td>2 of 3 (misses E8)</td><td>0 of 4</td></tr><tr><td>LOW or higher</td><td>3 of 3</td><td>4 of 4</td></tr></tbody></table>
+  <h2>Rule</h2>
+  <table style="max-width:640px"><thead><tr><th>Magnitude</th><th>HIGH within</th><th>LOW within</th></tr></thead>
+  <tbody><tr><td>7.0 and above</td><td>150 km</td><td>300 km</td></tr><tr><td>6.0 to 6.9</td><td>75 km</td><td>150 km</td></tr><tr><td>5.0 to 5.9</td><td>30 km</td><td>75 km</td></tr><tr><td>below 5.0</td><td colspan="2">no alert</td></tr></tbody></table>
+  <h2>Read with care</h2>
+  <ul>
+    <li>Three replayed and eight labeled events: no statistical claims. "No impact found" labels come from one web search each and are weak evidence.</li>
+    <li>USGS publication delay is assumed (5-20 min), not measured. Lead time also carries about +/-15 min from the 15-minute file grid.</li>
+    <li>Tier thresholds are an untuned first draft. A plain LLM given magnitude and coordinates gave the same event-level result, so the rule's value is automatic detection, determinism and an audit trail, not accuracy.</li>
+    <li>No M6+ Taiwan earthquake occurred during the 26 quiet days, so the false-alarm figure says little about moderate quakes.</li>
+  </ul>
+  <p><a href="https://github.com/jiwonchoi-git/semiconductor-supply-chain-radar" target="_blank" rel="noopener">Code and README on GitHub</a></p>
+</div>
+<footer>Basemap: Esri World Street Map. Replay data: GDELT GKG and USGS; fab coordinates from public company pages.</footer>
+
+<script>/*LEAFLET_JS*/</script>
+<script>
+const DATA = /*DATA*/;
+const TH = [[7.0,150,300],[6.0,75,150],[5.0,30,75]];
+const COL = {HIGH:"#E8590C", LOW:"#F2B134", NONE:"#9AA5B5"};
+
+function hav(lat1,lon1,lat2,lon2){
+  const R=6371.0,p=Math.PI/180;
+  const a=Math.sin((lat2-lat1)*p/2)**2+Math.cos(lat1*p)*Math.cos(lat2*p)*Math.sin((lon2-lon1)*p/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function radii(mag){for(const [m,hi,lo] of TH){if(mag>=m)return [hi,lo];}return null;}
+function tierOf(mag,d){const r=radii(mag);if(!r)return "NONE";return d<=r[0]?"HIGH":d<=r[1]?"LOW":"NONE";}
+function firstCross(curve,thr){for(const p of curve){if(p.t>0&&p.n>=thr)return p;}return null;}
+const $=id=>document.getElementById(id);
+
+let cur={id:null,mag:7.4,lat:23.8,lon:121.6};
+let whatif=false;
+
+// ---- map ----
+const map=L.map("map").setView([23.7,121.0],7);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",{
+  maxZoom:12,attribution:"Tiles &copy; Esri"}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+map.on("click",e=>{
+  if(!whatif)return;
+  cur.lat=e.latlng.lat;cur.lon=e.latlng.lng;render(false);
+});
+
+function rows(){
+  return DATA.clusters.map(c=>{const d=hav(cur.lat,cur.lon,c.lat,c.lon);return {c,d,t:tierOf(cur.mag,d)};})
+    .sort((a,b)=>a.d-b.d);
+}
+
+function render(fit){
+  layer.eachLayer(l=>{if(l.unbindTooltip)l.unbindTooltip();});  // drop old permanent labels
+  layer.clearLayers();
+  const rs=rows(), r=radii(cur.mag);
+  if(r){
+    L.circle([cur.lat,cur.lon],{radius:r[1]*1000,color:COL.LOW,weight:1.5,dashArray:"6 4",fillColor:COL.LOW,fillOpacity:0.05}).addTo(layer);
+    L.circle([cur.lat,cur.lon],{radius:r[0]*1000,color:COL.HIGH,weight:1.5,fillColor:COL.HIGH,fillOpacity:0.10}).addTo(layer);
+  }
+  L.circleMarker([cur.lat,cur.lon],{radius:9,color:"#0F2A43",weight:2,fillColor:"#C0392B",fillOpacity:1})
+    .bindTooltip("Epicenter, M"+cur.mag.toFixed(1)).addTo(layer);
+  rs.forEach(x=>{
+    const m=L.circleMarker([x.c.lat,x.c.lon],{radius:11,color:"#0F2A43",weight:1.5,fillColor:COL[x.t],fillOpacity:0.95}).addTo(layer);
+    // English labels drawn by the page itself, so they do not depend on the basemap language
+    m.bindTooltip(`${x.c.name}<br><b>${x.t}</b>, ${x.d.toFixed(0)} km`,
+      {permanent:true,direction:x.c.name.includes("Houli")?"right":"left",offset:[x.c.name.includes("Houli")?12:-12,0],className:"clabel"});
+    m.bindPopup(`<b>${x.c.name}</b><br>${x.t}, ${x.d.toFixed(0)} km from the epicenter<br>${x.c.sites.join("<br>")}`);
+  });
+  if(fit){
+    const pts=[[cur.lat,cur.lon]].concat(DATA.clusters.map(c=>[c.lat,c.lon]));
+    map.fitBounds(pts,{padding:[40,40],maxZoom:9});
+  }
+  // table
+  const tb=document.querySelector("#tbl tbody");
+  tb.innerHTML=rs.map(x=>`<tr><td>${x.c.name}</td><td class="num">${x.d.toFixed(0)} km</td><td><span class="chip ${x.t}">${x.t}</span></td></tr>`).join("");
+  const top=rs.some(x=>x.t==="HIGH")?"HIGH":rs.some(x=>x.t==="LOW")?"LOW":"NONE";
+  $("top").innerHTML=`<span class="chip ${top}">highest: ${top}</span>`;
+  $("rule").textContent=r?`M${cur.mag.toFixed(1)}: HIGH within ${r[0]} km of the epicenter, LOW within ${r[1]} km.`
+                          :`M${cur.mag.toFixed(1)} is below 5.0: the rule raises no alert.`;
+  $("magv").textContent="M"+cur.mag.toFixed(1);
+}
+
+// ---- event list and info ----
+function labClass(l){return l==="impact_reported"?"imp":l==="impact_reported_limited"?"lim":l==="none_found"?"none":"";}
+function labText(l){return {impact_reported:"impact reported",impact_reported_limited:"limited impact reported",none_found:"no impact found",part_of_E1:"aftershock of E1"}[l]||l;}
+function buildList(){
+  $("evlist").innerHTML=DATA.events.map(e=>`<button class="evbtn" data-id="${e.id}"><b>${e.id}</b> M${e.mag.toFixed(1)}<small>${e.origin.slice(0,10)}</small></button>`).join("");
+  document.querySelectorAll(".evbtn").forEach(b=>b.onclick=()=>select(b.dataset.id));
+}
+function select(id){
+  const e=DATA.events.find(x=>x.id===id);
+  cur={id,mag:e.mag,lat:e.lat,lon:e.lon};
+  whatif=false;$("whatif").checked=false;setWhatif();
+  document.querySelectorAll(".evbtn").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
+  const src=e.sources.map((u,i)=>`<a href="${u}" target="_blank" rel="noopener">source ${i+1}</a>`).join(" &middot; ");
+  $("evinfo").innerHTML=`<b class="big">${e.id}: M${e.mag.toFixed(1)}, ${e.origin.replace("T"," ").replace("Z"," UTC")}</b>
+    <div style="margin:4px 0"><span class="lab ${labClass(e.label)}">${labText(e.label)}</span></div>
+    <div style="font-size:14px">${e.evidence}</div><div class="hint" style="margin-top:4px">${src}</div>`;
+  $("mag").value=e.mag;
+  render(true);
+  drawGdelt();
+}
+function setWhatif(){
+  $("mag").disabled=!whatif;
+  $("whint").textContent=whatif?"Click the map to move the epicenter; drag the slider to change the magnitude.":"Turn on, then click the map to move the epicenter.";
+}
+$("whatif").onchange=e=>{whatif=e.target.checked;setWhatif();if(!whatif&&cur.id)select(cur.id);};
+$("mag").oninput=e=>{cur.mag=parseFloat(e.target.value);render(false);};
+
+// ---- GDELT timing ----
+let thr=5, lat=10;
+function drawGdelt(){
+  const box=$("gdelt"), curve=DATA.curves[cur.id];
+  if(!curve){box.innerHTML=`<div class="hint">No GDELT replay was run for this event (only E1, E6 and E8 were backfilled).</div>`;return;}
+  box.innerHTML=`<div class="ctl"><span>Alert when Taiwan quake articles per file &ge;</span>
+      <select id="thr"><option>1</option><option>5</option><option>10</option></select></div>
+    <div class="ctl"><span>Assumed USGS delay</span><input type="range" id="lat" min="0" max="30" step="1"><b id="latv"></b></div>
+    <div id="chart"></div><div id="gres" class="card big"></div>`;
+  $("thr").value=thr;$("lat").value=lat;
+  $("thr").onchange=e=>{thr=parseInt(e.target.value);drawGdelt();};
+  $("lat").oninput=e=>{lat=parseInt(e.target.value);paintGdelt();};
+  paintGdelt();
+}
+function paintGdelt(){
+  const curve=DATA.curves[cur.id];if(!curve)return;
+  $("latv").textContent=lat+" min";
+  const W=470,H=190,m={l:34,r:10,t:10,b:30},x0=-60,x1=240;
+  const ymax=Math.max(thr,...curve.map(p=>p.n))*1.1||1;
+  const X=t=>m.l+(t-x0)/(x1-x0)*(W-m.l-m.r), Y=n=>H-m.b-n/ymax*(H-m.t-m.b);
+  const hit=firstCross(curve,thr);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Taiwan quake articles per file after the earthquake">`;
+  [x0,0,60,120,180,240].forEach(t=>{s+=`<line x1="${X(t)}" y1="${m.t}" x2="${X(t)}" y2="${H-m.b}" stroke="#E3E8EE"/><text x="${X(t)}" y="${H-12}" font-size="11" text-anchor="middle" fill="#5B6B7F">${t}</text>`;});
+  s+=`<text x="${(W+m.l)/2}" y="${H-1}" font-size="11" text-anchor="middle" fill="#5B6B7F">minutes after USGS origin time</text>`;
+  s+=`<line x1="${m.l}" y1="${Y(0)}" x2="${W-m.r}" y2="${Y(0)}" stroke="#9AA5B5"/>`;
+  s+=`<line x1="${m.l}" y1="${Y(thr)}" x2="${W-m.r}" y2="${Y(thr)}" stroke="#7A8699" stroke-dasharray="4 3"/><text x="${W-m.r}" y="${Y(thr)-3}" font-size="11" text-anchor="end" fill="#5B6B7F">threshold ${thr}</text>`;
+  s+=`<line x1="${X(0)}" y1="${m.t}" x2="${X(0)}" y2="${H-m.b}" stroke="#C0392B" stroke-dasharray="4 3"/><text x="${X(0)+3}" y="${m.t+10}" font-size="11" fill="#C0392B">quake</text>`;
+  s+=`<line x1="${X(lat)}" y1="${m.t}" x2="${X(lat)}" y2="${H-m.b}" stroke="#E8590C" stroke-width="2"/><text x="${X(lat)+3}" y="${m.t+22}" font-size="11" fill="#E8590C">USGS alert</text>`;
+  const pts=curve.filter(p=>p.t>=x0&&p.t<=x1);
+  s+=`<polyline fill="none" stroke="#1F6FB2" stroke-width="2" points="${pts.map(p=>X(p.t)+","+Y(p.n)).join(" ")}"/>`;
+  pts.forEach(p=>{s+=`<circle cx="${X(p.t)}" cy="${Y(p.n)}" r="2.5" fill="#1F6FB2"/>`;});
+  if(hit&&hit.t<=x1){s+=`<line x1="${X(hit.t)}" y1="${m.t}" x2="${X(hit.t)}" y2="${H-m.b}" stroke="#1F6FB2" stroke-width="2"/><text x="${X(hit.t)-3}" y="${m.t+34}" font-size="11" text-anchor="end" fill="#1F6FB2">news alert</text>`;}
+  s+=`<text x="4" y="${m.t+8}" font-size="11" fill="#5B6B7F">${Math.round(ymax)}</text></svg>`;
+  $("chart").innerHTML=s;
+  let t;
+  if(!hit){
+    t=`The news never reaches ${thr} Taiwan quake article(s) per file in the replayed window. The USGS alert at +${lat} min is the only signal.`;
+  }else{
+    const lead=hit.t-lat;
+    t=`News-only alert: <b>+${hit.t.toFixed(0)} min</b> (file ${hit.ts.slice(0,2)}:${hit.ts.slice(2)} UTC). USGS alert at +${lat} min `+
+      (lead>=0?`comes <b style="color:#2E9E6B">${lead.toFixed(0)} min earlier</b>.`:`comes <b style="color:#C0392B">${(-lead).toFixed(0)} min later</b>.`)+
+      `<div class="hint">Each point is a 15-minute file, so times carry about &plusmn;15 min.</div>`;
+  }
+  $("gres").innerHTML=t;
+}
+
+// ---- tabs ----
+function tab(which){
+  $("live").hidden=which!=="live";$("replay").hidden=which!=="replay";$("summary").hidden=which!=="summary";
+  $("tabLive").classList.toggle("on",which==="live");
+  $("tabReplay").classList.toggle("on",which==="replay");
+  $("tabSummary").classList.toggle("on",which==="summary");
+  if(which==="replay")setTimeout(()=>map.invalidateSize(),50);
+}
+$("tabLive").onclick=()=>tab("live");$("tabReplay").onclick=()=>tab("replay");$("tabSummary").onclick=()=>tab("summary");
+
+// ---- live view (needs the /api/status service) ----
+let LIVE=null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function fmtTs(ts14){return ts14?`${ts14.slice(0,4)}-${ts14.slice(4,6)}-${ts14.slice(6,8)} ${ts14.slice(8,10)}:${ts14.slice(10,12)} UTC`:"-";}
+function paintIngest(s){
+  const el=$("ingest");
+  if(!s||s.error){el.innerHTML=`<div class="hint">Unavailable: ${esc(s&&s.error)}</div>`;return;}
+  const fresh=s.lag_min!=null&&s.lag_min<=45;
+  const days=Object.keys(s.per_day).sort().reverse();
+  el.innerHTML=`<div class="kpi">${s.latest_file?fmtTs(s.latest_file).slice(11):"no files"}</div>
+    <div>latest GDELT file ${s.latest_file?fmtTs(s.latest_file).slice(0,10):""}
+      <span class="chip ${fresh?"LOW":"NONE"}" style="background:${fresh?"#2E9E6B":"#9AA5B5"};color:#fff">${s.lag_min==null?"n/a":(fresh?"live, ":"stale, ")+Math.round(s.lag_min)+" min ago"}</span></div>
+    <div class="hint" style="margin:8px 0 4px">Files collected per day (96 expected)</div>`+
+    days.map(d=>`<div class="dayrow"><span class="d">${d.slice(4,6)}-${d.slice(6,8)}</span><span class="b"><i style="width:${Math.min(100,s.per_day[d]/96*100)}%"></i></span><span class="n">${s.per_day[d]}/96</span></div>`).join("");
+}
+function paintDetect(s){
+  const el=$("detect");
+  if(!s||s.error){el.innerHTML=`<div class="hint">Unavailable: ${esc(s&&s.error)}</div>`;return;}
+  const pts=s.series||[];
+  if(!pts.length){el.innerHTML=`<div class="hint">No streamed files yet. Start <code>spark_stream_gkg.py --mongo</code> and the feeder to fill this panel.</div>`;return;}
+  const W=330,H=150,m={l:28,r:8,t:8,b:20},thr=s.threshold||5;
+  const ymax=Math.max(thr,...pts.map(p=>p.quake_tw))*1.15;
+  const X=i=>m.l+(pts.length===1?0:i/(pts.length-1))*(W-m.l-m.r), Y=n=>H-m.b-n/ymax*(H-m.t-m.b);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Taiwan quake articles per streamed file">`;
+  svg+=`<line x1="${m.l}" y1="${Y(0)}" x2="${W-m.r}" y2="${Y(0)}" stroke="#9AA5B5"/>`;
+  svg+=`<line x1="${m.l}" y1="${Y(thr)}" x2="${W-m.r}" y2="${Y(thr)}" stroke="#7A8699" stroke-dasharray="4 3"/><text x="${W-m.r}" y="${Y(thr)-3}" font-size="10" text-anchor="end" fill="#5B6B7F">threshold ${thr}</text>`;
+  svg+=`<polyline fill="none" stroke="#1F6FB2" stroke-width="2" points="${pts.map((p,i)=>X(i)+","+Y(p.quake_tw)).join(" ")}"/>`;
+  pts.forEach((p,i)=>{svg+=`<circle cx="${X(i)}" cy="${Y(p.quake_tw)}" r="${p.alert?4:2.5}" fill="${p.alert?"#E8590C":"#1F6FB2"}"/>`;});
+  svg+=`<text x="2" y="${m.t+8}" font-size="10" fill="#5B6B7F">${Math.round(ymax)}</text></svg>`;
+  const last=pts[pts.length-1],firstAlert=pts.find(p=>p.alert),nA=pts.filter(p=>p.alert).length;
+  el.innerHTML=`<div class="kpi">${last.quake_tw}</div><div>Taiwan quake articles in the latest streamed file (${esc(fmtTs(last.ts_str))})</div>${svg}
+    <div class="hint">${nA} of ${pts.length} streamed files at or above the threshold`+(firstAlert?`; first alert in file ${esc(fmtTs(firstAlert.ts_str))}`:"")+`. Orange points are alerts.</div>`;
+}
+function paintAlerts(s){
+  const el=$("alerts");
+  if(!s||s.error){el.innerHTML=`<div class="hint">Unavailable: ${esc(s&&s.error)}</div>`;return;}
+  const evs=s.events||[];
+  if(!evs.length){el.innerHTML=`<div class="hint">No USGS events stored yet. Run <code>usgs_poller.py</code> and <code>alert_consumer.py</code>.</div>`;return;}
+  el.innerHTML=evs.map((e,i)=>{
+    const chips=(e.clusters||[]).filter(c=>c.tier!=="NONE").map(c=>`<span class="chip ${c.tier}">${esc(c.name)} ${c.tier}</span>`).join(" ");
+    const delay=e.publication_delay_min!=null?`published about ${e.publication_delay_min} min after the origin`:"backlog event, delay not measured";
+    return `<div class="evrow"><b>M${Number(e.mag).toFixed(1)}</b> ${esc(e.place||"")}
+      <button data-i="${i}">map</button><br>
+      <span class="hint">${esc(String(e.origin_utc).replace("T"," ").slice(0,16))} UTC, ${delay}</span><br>
+      <span class="chip ${e.top}">highest: ${e.top}</span> ${chips||'<span class="hint">no fab cluster in range</span>'}</div>`;
+  }).join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    const e=evs[+b.dataset.i];
+    cur={id:null,mag:Number(e.mag),lat:e.lat,lon:e.lon};whatif=false;$("whatif").checked=false;setWhatif();
+    document.querySelectorAll(".evbtn").forEach(x=>x.classList.remove("on"));
+    $("evinfo").innerHTML=`<b class="big">USGS ${esc(e.event_id)}: M${Number(e.mag).toFixed(1)}</b><div style="font-size:14px">${esc(e.place||"")}</div><div class="hint">${esc(String(e.origin_utc).replace("T"," ").slice(0,16))} UTC (live feed event)</div>`;
+    $("mag").value=cur.mag;tab("replay");render(true);drawGdelt();
+  });
+}
+async function loadLive(){
+  try{
+    const r=await fetch("api/status",{cache:"no-store"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    LIVE=await r.json();
+    $("tabLive").hidden=false;
+    $("liveNote").textContent="Updated "+LIVE.generated_utc.replace("T"," ").slice(0,19)+" UTC. Refreshes every 30 s.";
+    paintIngest(LIVE.ingestion);paintDetect(LIVE.detection);paintAlerts(LIVE.usgs);
+    return true;
+  }catch(e){$("tabLive").hidden=true;return false;}
+}
+
+buildList();select(DATA.events[0].id);
+loadLive().then(ok=>{if(ok){tab("live");setInterval(loadLive,30000);}});
+</script>
+</body>
+</html>

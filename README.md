@@ -6,6 +6,10 @@ Individual final project, *Scalable Data Systems and AI Pipelines* (UChicago MS 
 
 **Headline result (three replayed Taiwan earthquakes).** News (GDELT) first showed a Taiwan quake story 47, 58 and 70 minutes after the origin time. An alert driven by the USGS catalog would have fired 27 to 65 minutes earlier, assuming USGS publishes within 5 to 20 minutes. Requiring at least 5 Taiwan quake articles in a 15-minute GDELT file gave 0 false alarms in 1,781 quiet files; the naive "at least 1 article" keyword rule gave 53 false files (about 2 per day).
 
+**Interactive dashboard:** open `docs/index.html` in a browser (or the GitHub Pages link once enabled). Pick an earthquake, switch on What-if to move the epicenter and change the magnitude, and see how the alert tiers and the news-versus-USGS lead time change.
+
+**Live view (Cloud Run service).** `service/` holds a small read-only Flask app that serves the same page plus `GET /api/status`. Its Live tab shows, on one screen: (1) data collection (latest GDELT file and files per day, from GCS), (2) earthquake news detection (Taiwan quake articles per streamed file, from MongoDB `gdelt_signal`), (3) supply-chain alerts from the USGS path (MongoDB `usgs_events` and `live_alerts`). It runs locally (`python3 service/app.py`) and is deployed on Cloud Run: https://radar-dashboard-974333615721.us-central1.run.app (see `service/README.md`; the service may be taken offline after grading). On the static GitHub Pages version the Live tab is hidden because there is no API.
+
 ## Pipeline
 
 ```mermaid
@@ -17,6 +21,9 @@ flowchart LR
   R --> SB[Spark batch +<br/>Python analyses]
   SS --> SIG[(MongoDB<br/>gdelt_signal)]
   U[USGS catalog<br/>event_labels_draft.csv] --> T[tier_replay.py<br/>tier rule]
+  UF[USGS feed<br/>usgs_poller.py] --> PS[(Pub/Sub<br/>quake-events)]
+  PS --> CO[alert_consumer.py<br/>same tier rule] --> LA[(MongoDB<br/>live_alerts)]
+  AF{{Airflow DAGs<br/>backfill + evaluation}} -.-> R
   S[(MongoDB sites<br/>2dsphere index)] --> T
   T --> AL[(MongoDB alerts<br/>jsonSchema)]
   AL --> CK{{ask it twice:<br/>MQL vs Spark SQL}}
@@ -104,6 +111,14 @@ python3 tier_replay.py                                  # tier rule on labeled e
 python3 load_alerts.py                                  # alerts -> MongoDB, count twice
 python3 eda_gkg.py --every 4
 
+# live USGS path: one-time setup, then two terminals
+gcloud services enable pubsub.googleapis.com
+gcloud pubsub topics create quake-events
+gcloud pubsub subscriptions create quake-events-sub --topic quake-events
+python3 usgs_poller.py --dry-run --once --lookback-hours 720   # preview
+python3 usgs_poller.py                                         # terminal 1: poll every 60 s
+python3 alert_consumer.py                                      # terminal 2: tier + MongoDB
+
 # streaming replay (two terminals)
 python3 spark_stream_gkg.py
 python3 stream_feeder.py --start 20240402230000 --end 20240403060000 --delay 3
@@ -119,9 +134,11 @@ Requires Python 3, Java 17, PySpark 3.5, pymongo, google-cloud-storage, matplotl
 | MongoDB sites, alerts, `$jsonSchema`, geo queries | done |
 | Spark batch and Structured Streaming (replay) | done |
 | Lead-time, false-alarm, tier, LLM-baseline evaluation | done, small sample (3 to 8 events) |
-| USGS live poller, Pub/Sub | not built; USGS events were looked up and labeled by hand |
-| Airflow backfill DAGs | not built |
-| Neo4j graph, LangGraph/MCP agent, map dashboard | not built |
+| USGS live poller, Pub/Sub, alert consumer | built (`usgs_poller.py`, `alert_consumer.py`); verified end to end on one backlog event (M5.3, 2026-11-25: no cluster in range) and re-run to confirm no duplicates. No live earthquake was observed yet, so the measured USGS publication delay has no sample. The replay evaluation still uses hand-labeled events. |
+| Airflow DAGs (backfill, evaluation, daily quiet-day check) | built (`dags/radar_dags.py`); `airflow dags test gdelt_backfill_eval` ran end to end in about 90 s, including the MQL vs Spark SQL gate. Run by hand, not on a schedule |
+| Interactive replay dashboard (`docs/index.html`) | built: map of epicenter, alert radii and fab clusters per event; What-if mode (move the epicenter, change the magnitude); news-vs-USGS timing chart with adjustable threshold and USGS delay. Static page over the replay results, not connected to the live database |
+| Live dashboard service on Cloud Run (`service/`) | deployed at https://radar-dashboard-974333615721.us-central1.run.app (scale to zero, max 2 instances, read-only MongoDB user via Secret Manager, 30 s response cache). Verified: all three Live panels read real data (GCS file counts, streamed `gdelt_signal`, `usgs_events`). The collector itself still runs on a laptop. The Atlas network entry that lets Cloud Run connect is temporary |
+| Neo4j graph, LangGraph/MCP agent | not built |
 
 ## Limitations
 
@@ -130,8 +147,9 @@ Requires Python 3, Java 17, PySpark 3.5, pymongo, google-cloud-storage, matplotl
 - The tier thresholds are a placeholder, not calibrated.
 - Streaming is a replay of stored files, not live; the same alert repeats on every file after the first detection (no de-duplication).
 - Live collection has gaps (about 70% coverage on the days checked).
+- Scope was narrowed to earthquakes per instructor feedback; storm tracks (IBTrACS) and trade flows (Comtrade) from the proposal are not used.
 - The fab table is a public-information proxy, not any company's supplier list.
 
 ## Repository layout
 
-`gdelt_poller.py` collector; `stream_feeder.py`, `spark_stream_gkg.py` streaming; `spark_gkg_exposure.py` batch Spark; `event_detection.py`, `quiet_check.py` detection evaluation; `quake_tiers.py`, `tier_replay.py` tier rule; `load_sites.py`, `load_alerts.py` MongoDB; `eda_gkg.py` EDA; `event_labels_draft.csv`, `fab_sites_v2.csv` inputs; `*.csv`, `*.png` outputs.
+`gdelt_poller.py` collector; `stream_feeder.py`, `spark_stream_gkg.py` streaming; `spark_gkg_exposure.py` batch Spark; `event_detection.py`, `quiet_check.py` detection evaluation; `quake_tiers.py`, `tier_replay.py` tier rule; `load_sites.py`, `load_alerts.py` MongoDB; `eda_gkg.py` EDA; `usgs_poller.py`, `alert_consumer.py` live USGS path; `dags/radar_dags.py` Airflow; `event_labels_draft.csv`, `fab_sites_v2.csv` inputs; `*.csv`, `*.png` outputs.
