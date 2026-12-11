@@ -122,7 +122,6 @@ Requires Python 3, Java 17, PySpark 3.5, pymongo, google-cloud-storage, matplotl
 | USGS live poller, Pub/Sub | not built; USGS events were looked up and labeled by hand |
 | Airflow backfill DAGs | not built |
 | Neo4j graph, LangGraph/MCP agent, map dashboard | not built |
-| IBTrACS storms, Comtrade trade flows | dropped; scope narrowed to earthquakes per instructor feedback |
 
 ## Limitations
 
