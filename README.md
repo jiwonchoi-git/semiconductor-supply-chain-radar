@@ -2,6 +2,10 @@
 
 Individual final project, *Scalable Data Systems and AI Pipelines* (UChicago MS ADSP). Jiwon Choi.
 
+**Live demo (public, no login): https://radar-dashboard-974333615721.us-central1.run.app**
+
+Tabs: *Live* (data collection, news detector, USGS events), *Replay* (pick a Taiwan earthquake, see alert radii and exposed fab clusters; What-if mode), *Results*. The page runs on Cloud Run and reads MongoDB Atlas through a read-only user. It may take a few seconds to start (scale to zero), and the Live tab can be sparse when my collector is not running.
+
 **Problem.** Procurement and supply-chain risk teams at electronics makers learn about a Taiwan earthquake from scattered news, then work out by hand which fabs are exposed. This project turns a public earthquake feed and a global news stream into a ranked list of exposed fab clusters, and measures how much earlier that is than waiting for the news.
 
 **Headline result (three replayed Taiwan earthquakes).** News (GDELT) first showed a Taiwan quake story 47, 58 and 70 minutes after the origin time. An alert driven by the USGS catalog would have fired 27 to 65 minutes earlier, assuming USGS publishes within 5 to 20 minutes. Requiring at least 5 Taiwan quake articles in a 15-minute GDELT file gave 0 false alarms in 1,781 quiet files; the naive "at least 1 article" keyword rule gave 53 false files (about 2 per day).
