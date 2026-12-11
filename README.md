@@ -122,6 +122,11 @@ python3 alert_consumer.py                                      # terminal 2: tie
 # streaming replay (two terminals)
 python3 spark_stream_gkg.py
 python3 stream_feeder.py --start 20240402230000 --end 20240403060000 --delay 3
+
+# streaming on the live collector (three terminals; --mongo needs a read-write MONGODB_URI)
+python3 gdelt_poller.py --loop                          # A: collector, new file every 15 min
+python3 spark_stream_gkg.py --mongo                     # B: Structured Streaming -> radar.gdelt_signal
+python3 stream_feeder.py --live --catchup 4             # C: unzips new GCS files into data/stream_in
 ```
 
 Requires Python 3, Java 17, PySpark 3.5, pymongo, google-cloud-storage, matplotlib.
@@ -132,7 +137,7 @@ Requires Python 3, Java 17, PySpark 3.5, pymongo, google-cloud-storage, matplotl
 |---|---|
 | GDELT ingestion to GCS, backfill, idempotent by file name | done (runs on a laptop loop, not Cloud Run) |
 | MongoDB sites, alerts, `$jsonSchema`, geo queries | done |
-| Spark batch and Structured Streaming (replay) | done |
+| Spark batch and Structured Streaming | done. Replay of stored files, and connected to the live collector (`stream_feeder.py --live`): on 2026-12-11 a newly collected file (`20261211114500`) was fed 11:46:52 UTC and processed as the next micro-batch; no Taiwan quake articles at the time, so no live alert has been observed |
 | Lead-time, false-alarm, tier, LLM-baseline evaluation | done, small sample (3 to 8 events) |
 | USGS live poller, Pub/Sub, alert consumer | built (`usgs_poller.py`, `alert_consumer.py`); verified end to end on one backlog event (M5.3, 2026-11-25: no cluster in range) and re-run to confirm no duplicates. No live earthquake was observed yet, so the measured USGS publication delay has no sample. The replay evaluation still uses hand-labeled events. |
 | Airflow DAGs (backfill, evaluation, daily quiet-day check) | built (`dags/radar_dags.py`); `airflow dags test gdelt_backfill_eval` ran end to end in about 90 s, including the MQL vs Spark SQL gate. Run by hand, not on a schedule |
@@ -145,7 +150,7 @@ Requires Python 3, Java 17, PySpark 3.5, pymongo, google-cloud-storage, matplotl
 - Three replayed events, eight labeled; no statistical claims. Impact labels come from news reports and are weak.
 - USGS publication latency is assumed (5, 10, 20 min), not measured.
 - The tier thresholds are a placeholder, not calibrated.
-- Streaming is a replay of stored files, not live; the same alert repeats on every file after the first detection (no de-duplication).
+- The earthquake demo is a replay of stored files (no quake happened during the live run); the live connection was checked on ordinary news files only. The same alert repeats on every file after the first detection (no de-duplication).
 - Live collection has gaps (about 70% coverage on the days checked).
 - Scope was narrowed to earthquakes per instructor feedback; storm tracks (IBTrACS) and trade flows (Comtrade) from the proposal are not used.
 - The fab table is a public-information proxy, not any company's supplier list.

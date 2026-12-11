@@ -36,7 +36,7 @@ A live USGS path sends events through Pub/Sub to a consumer that writes idempote
 
 "I collected 2,113 GDELT files over 34 days, about 9 gigabytes zipped and an estimated 48 gigabytes unzipped. The USGS catalog gives eight labeled Taiwan earthquakes, three of which I replay. The fab table has 14 sites in 10 clusters from public company pages. I checked the Taiwan coordinates; the Korean rows are not verified. It is a proxy, not any company's real supplier list.
 
-On the big-data requirement: the streaming path is implemented, as a replay. The full GDELT archive since 2015 is about 2 terabytes zipped by my estimate, and I did not process all of it. I want to be clear about that difference."
+On the big-data requirement: the streaming path is implemented, both as a replay and connected to my live collector. The full GDELT archive since 2015 is about 2 terabytes zipped by my estimate, and I did not process all of it. I want to be clear about that difference."
 
 ## 4:00 Slide 5: exploratory analysis (75 s)
 
@@ -87,4 +87,4 @@ As a baseline I gave a plain Claude chat only the magnitude and coordinates and 
 
 ## 14:00 Closing (15 s)
 
-"To be clear, this is a replay of stored files, not a live earthquake. Next steps are Cloud Run with a scheduler, measuring the real USGS delay when a quake happens, and an agent brief. Code, README and the dashboard are on GitHub. Thank you."
+"To be clear, the earthquake in the demo is a replay of stored files. The stream itself also runs on the live collector (show the [live] feeder line and a new batch from the current 15-minute file, about 20 s), but no real earthquake happened while I tested. Next steps are Cloud Run with a scheduler, measuring the real USGS delay when a quake happens, and an agent brief. Code, README and the dashboard are on GitHub. Thank you."
